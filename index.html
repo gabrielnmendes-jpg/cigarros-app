@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registo de Cigarros</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --surface: #fffdf8;
+      --surface-alt: #ebe3d3;
+      --ink: #0f2c59;
+      --muted: #435775;
+      --accent: #b91c1c;
+      --accent-dark: #8f1313;
+      --danger-soft: #fee2e2;
+      --border: #cfc3ad;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .app { max-width: 680px; margin: 0 auto; }
+    header { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 1.55rem; font-weight: 800; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .big-actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-bottom: 10px; }
+    button {
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 10px 13px;
+      cursor: pointer;
+      border: 1.5px solid var(--ink);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 1.05rem; }
+    button.primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    button:hover { background: var(--surface-alt); }
+    input[type="text"], input[type="date"] {
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+    .row input[type="text"] { width: 100%; }
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .sum-box { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; }
+    .sum-title { font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+    .sum-val { font-size: 1.45rem; font-weight: 800; margin: 2px 0; }
+    .sum-avg { font-size: 0.8rem; color: var(--muted); }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn { border: none; background: transparent; color: var(--ink); padding: 8px 4px; border-radius: 9px; font-size: 0.82rem; font-weight: 700; }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+    .chart-title { font-weight: 800; margin-bottom: 10px; font-size: 1rem; }
+    .bars { display: flex; gap: 6px; align-items: flex-end; height: 170px; padding-top: 28px; overflow-x: auto; }
+    .bar-col { flex: 1; min-width: 34px; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 4px; }
+    .bar-val { font-size: 0.72rem; font-weight: 800; text-align: center; line-height: 1.1; }
+    .bar-sub { font-size: 0.65rem; color: var(--muted); font-weight: 600; }
+    .bar-track { width: 100%; max-width: 44px; height: 105px; background: var(--surface-alt); border-radius: 8px 8px 4px 4px; display: flex; align-items: flex-end; overflow: hidden; }
+    .bar-fill { width: 100%; background: var(--accent); border-radius: 6px 6px 0 0; min-height: 0; transition: height 0.2s ease; }
+    .bar-lbl { font-size: 0.7rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(15, 44, 89, 0.12); }
+    th { font-size: 0.78rem; color: var(--muted); }
+    .pos { color: var(--accent); font-weight: 700; }
+    .neg { color: #15803d; font-weight: 700; }
+    .list { margin-top: 8px; }
+    .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(15, 44, 89, 0.12); font-size: 0.9rem; }
+    .item:last-child { border-bottom: none; }
+    .del-btn { padding: 4px 10px; font-size: 0.82rem; border-radius: 8px; border-color: var(--accent); color: var(--accent); background: var(--surface); }
+    .del-btn:hover { background: var(--danger-soft); }
+    .hidden { display: none; }
+    .toast {
+      position: fixed; bottom: 16px; right: 16px; background: var(--ink); color: #fff;
+      padding: 10px 14px; border-radius: 10px; font-weight: 700; opacity: 0;
+      transition: opacity 0.2s ease; pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Registo de Cigarros</h1>
+      <div class="top-actions">
+        <input type="date" id="dayInput" />
+        <button type="button" id="exportBtn">Exportar JSON</button>
+        <button type="button" id="importBtn">Importar JSON</button>
+        <input type="file" id="importFile" accept="application/json" class="hidden" />
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="big-actions">
+        <button type="button" class="primary" id="addBtn">+1 Cigarro agora</button>
+        <button type="button" id="undoBtn">Desfazer</button>
+      </div>
+      <div class="row">
+        <input type="text" id="noteInput" placeholder="Nota opcional (ex.: após café, stress...)" />
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="sum-box">
+        <div class="sum-title">Hoje</div>
+        <div class="sum-val" id="sumDay">0</div>
+        <div class="sum-avg" id="avgDay">Média atual: 0,0/dia</div>
+      </div>
+      <div class="sum-box">
+        <div class="sum-title">Semana</div>
+        <div class="sum-val" id="sumWeek">0</div>
+        <div class="sum-avg" id="avgWeek">Média/dia: 0,0</div>
+      </div>
+      <div class="sum-box">
+        <div class="sum-title">Mês</div>
+        <div class="sum-val" id="sumMonth">0</div>
+        <div class="sum-avg" id="avgMonth">Média/dia: 0,0</div>
+      </div>
+      <div class="sum-box">
+        <div class="sum-title">Ano</div>
+        <div class="sum-val" id="sumYear">0</div>
+        <div class="sum-avg" id="avgYear">Média/dia: 0,0</div>
+      </div>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button type="button" class="tab-btn active" data-tab="dia">Dia</button>
+      <button type="button" class="tab-btn" data-tab="semana">Semana</button>
+      <button type="button" class="tab-btn" data-tab="mes">Mês</button>
+      <button type="button" class="tab-btn" data-tab="ano">Ano</button>
+      <button type="button" class="tab-btn" data-tab="anos">Anos</button>
+    </div>
+
+    <div class="card">
+      <div class="chart-title" id="chartTitle">Últimos 7 dias</div>
+      <div class="bars" id="barsChart"></div>
+      <div id="extraPanel"></div>
+    </div>
+
+    <div class="card">
+      <strong>Registos do dia selecionado</strong>
+      <div class="list" id="dayList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "registo_cigarros_v2_2026";
+    const MONTHS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+    let activeTab = "dia";
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function nowTimeStr() { return new Date().toTimeString().slice(0, 5); }
+    function fmtNum(n) { return n.toFixed(1).replace(".", ","); }
+    function isoFromDate(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+    function parseLocalDate(iso) { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d, 12, 0, 0); }
+    function startOfWeek(d) { const res = new Date(d); res.setDate(res.getDate() - ((res.getDay() + 6) % 7)); return res; }
+    function daysInYear(y) { return ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 366 : 365; }
+    function loadLogs() {
+      try { const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); return Array.isArray(parsed) ? parsed : []; }
+      catch { return []; }
+    }
+    let logs = loadLogs();
+    function saveLogs() { localStorage.setItem(STORAGE_KEY, JSON.stringify(logs)); }
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 1500);
+    }
+    function esc(s) { return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
+    function countRange(startIso, endIso) { return logs.filter((x) => x.date >= startIso && x.date <= endIso).length; }
+
+    function renderBars(items) {
+      const maxVal = Math.max(1, ...items.map((i) => i.val));
+      document.getElementById("barsChart").innerHTML = items.map((item) => {
+        const pct = Math.round((item.val / maxVal) * 100);
+        return `
+          <div class="bar-col">
+            <div class="bar-val">${item.val}${item.sub ? `<div class="bar-sub">${item.sub}</div>` : ""}</div>
+            <div class="bar-track"><div class="bar-fill" style="height:${pct}%"></div></div>
+            <div class="bar-lbl">${item.lbl}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderChartView(selectedIso) {
+      const selDate = parseLocalDate(selectedIso);
+      const titleEl = document.getElementById("chartTitle");
+      const extraEl = document.getElementById("extraPanel");
+      extraEl.innerHTML = "";
+
+      if (activeTab === "dia") {
+        titleEl.textContent = "Últimos 7 dias";
+        const items = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(selDate); d.setDate(selDate.getDate() - i);
+          const iso = isoFromDate(d);
+          items.push({ lbl: `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`, val: logs.filter((x) => x.date === iso).length });
+        }
+        renderBars(items);
+      } else if (activeTab === "semana") {
+        titleEl.textContent = "Últimas 8 semanas";
+        const items = [], curWeekStart = startOfWeek(selDate);
+        for (let i = 7; i >= 0; i--) {
+          const ws = new Date(curWeekStart); ws.setDate(curWeekStart.getDate() - i * 7);
+          const we = new Date(ws); we.setDate(ws.getDate() + 6);
+          const val = countRange(isoFromDate(ws), isoFromDate(we));
+          items.push({ lbl: `${String(ws.getDate()).padStart(2, "0")}/${String(ws.getMonth() + 1).padStart(2, "0")}`, val, sub: fmtNum(val / 7) });
+        }
+        renderBars(items);
+      } else if (activeTab === "mes") {
+        const y = selDate.getFullYear(), m = selDate.getMonth(), totalDays = new Date(y, m + 1, 0).getDate();
+        titleEl.textContent = `Dias de ${MONTHS[m]} ${y}`;
+        const items = [];
+        for (let d = 1; d <= totalDays; d++) {
+          const iso = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          items.push({ lbl: String(d), val: logs.filter((x) => x.date === iso).length });
+        }
+        renderBars(items);
+      } else if (activeTab === "ano") {
+        const y = selDate.getFullYear();
+        titleEl.textContent = `Evolução Mensal (${y})`;
+        const items = [];
+        for (let m = 0; m < 12; m++) {
+          const prefix = `${y}-${String(m + 1).padStart(2, "0")}`;
+          const val = logs.filter((x) => x.date.startsWith(prefix)).length;
+          items.push({ lbl: MONTHS[m], val, sub: fmtNum(val / new Date(y, m + 1, 0).getDate()) });
+        }
+        renderBars(items);
+      } else if (activeTab === "anos") {
+        titleEl.textContent = "Evolução Anual";
+        const yearSet = new Set([selDate.getFullYear()]);
+        logs.forEach((x) => yearSet.add(Number(x.date.slice(0, 4))));
+        const years = Array.from(yearSet).sort((a, b) => a - b);
+        const rows = years.map((y, idx) => {
+          const val = logs.filter((x) => x.date.startsWith(String(y))).length;
+          const elapsed = (y === new Date().getFullYear()) ? Math.max(1, Math.floor((new Date() - new Date(y, 0, 1)) / 86400000) + 1) : daysInYear(y);
+          const avg = val / elapsed;
+          let diffHtml = "—";
+          if (idx > 0) {
+            const prevVal = logs.filter((x) => x.date.startsWith(String(years[idx - 1]))).length;
+            if (prevVal > 0) {
+              const pct = ((val - prevVal) / prevVal) * 100;
+              diffHtml = `<span class="${pct > 0 ? "pos" : (pct < 0 ? "neg" : "")}">${pct > 0 ? "+" : ""}${pct.toFixed(1).replace(".", ",")}%</span>`;
+            }
+          }
+          return { y, val, avg, diffHtml };
+        });
+        renderBars(rows.map((r) => ({ lbl: String(r.y), val: r.val, sub: `${fmtNum(r.avg)}/d` })));
+        extraEl.innerHTML = `<table><thead><tr><th>Ano</th><th>Total</th><th>Média/dia</th><th>Variação</th></tr></thead><tbody>${rows.map((r) => `<tr><td><strong>${r.y}</strong></td><td>${r.val}</td><td>${fmtNum(r.avg)}</td><td>${r.diffHtml}</td></tr>`).join("")}</tbody></table>`;
+      }
+    }
+
+    function render() {
+      const selectedIso = document.getElementById("dayInput").value || todayStr();
+      const selDate = parseLocalDate(selectedIso), y = selDate.getFullYear(), m = selDate.getMonth();
+      const dayLogs = logs.filter((x) => x.date === selectedIso);
+      document.getElementById("sumDay").textContent = String(dayLogs.length);
+      const d7Start = new Date(selDate); d7Start.setDate(selDate.getDate() - 6);
+      document.getElementById("avgDay").textContent = `Média atual (7d): ${fmtNum(countRange(isoFromDate(d7Start), selectedIso) / 7)}/dia`;
+      const ws = startOfWeek(selDate), we = new Date(ws); we.setDate(ws.getDate() + 6);
+      const sumW = countRange(isoFromDate(ws), isoFromDate(we));
+      document.getElementById("sumWeek").textContent = String(sumW);
+      document.getElementById("avgWeek").textContent = `Média/dia: ${fmtNum(sumW / Math.max(1, Math.min(7, Math.floor((selDate - ws) / 86400000) + 1)))}`;
+      const sumM = logs.filter((x) => x.date.startsWith(`${y}-${String(m + 1).padStart(2, "0")}`)).length;
+      document.getElementById("sumMonth").textContent = String(sumM);
+      document.getElementById("avgMonth").textContent = `Média/dia: ${fmtNum(sumM / Math.max(1, selDate.getDate()))}`;
+      const sumY = logs.filter((x) => x.date.startsWith(String(y))).length;
+      document.getElementById("sumYear").textContent = String(sumY);
+      document.getElementById("avgYear").textContent = `Média/dia: ${fmtNum(sumY / Math.max(1, Math.floor((selDate - new Date(y, 0, 1)) / 86400000) + 1))}`;
+      renderChartView(selectedIso);
+      const listEl = document.getElementById("dayList");
+      if (!dayLogs.length) { listEl.innerHTML = `<div class="item">Sem registos neste dia.</div>`; return; }
+      listEl.innerHTML = dayLogs.map((item) => `<div class="item"><div><strong>${esc(item.time)}</strong>${item.note ? " — " + esc(item.note) : ""}</div><button type="button" class="del-btn" data-id="${esc(item.id)}" aria-label="Apagar registo">✕</button></div>`).join("");
+      listEl.querySelectorAll(".del-btn").forEach((btn) => btn.addEventListener("click", () => {
+        logs = logs.filter((x) => x.id !== btn.dataset.id); saveLogs(); render(); showToast("Apagado");
+      }));
+    }
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+      logs.unshift({ id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 6), date: document.getElementById("dayInput").value || todayStr(), time: nowTimeStr(), note: document.getElementById("noteInput").value.trim() });
+      document.getElementById("noteInput").value = ""; saveLogs(); render(); showToast("+1 registado");
+    });
+    document.getElementById("undoBtn").addEventListener("click", () => { if (!logs.length) return; logs.shift(); saveLogs(); render(); showToast("Último removido"); });
+    document.getElementById("dayInput").addEventListener("change", render);
+    document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active"); activeTab = btn.dataset.tab;
+      renderChartView(document.getElementById("dayInput").value || todayStr());
+    }));
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(logs, null, 2)], { type: "application/json" }));
+      a.download = "registo-cigarros-" + todayStr() + ".json"; a.click(); showToast("JSON exportado");
+    });
+    document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
+    document.getElementById("importFile").addEventListener("change", (e) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { try { const data = JSON.parse(String(reader.result)); if (Array.isArray(data)) { logs = data; saveLogs(); render(); showToast("JSON importado"); } } catch { showToast("JSON inválido"); } };
+      reader.readAsText(file);
+    });
+    document.getElementById("dayInput").value = todayStr();
+    render();
+  </script>
+</body>
+</html>
